@@ -13,7 +13,8 @@ param(
     [string]$DbUser = "redmine",
     [string]$DbPass = "redmine_password",
     [string]$DbHost = "127.0.0.1",
-    [int]$DbPort = 5432
+    [int]$DbPort = 5432,
+    [string]$PgAdminPass = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -134,7 +135,22 @@ if (Test-Command "magick") {
 # =============================================================================
 Write-Step "5/8" "Configurando base de datos PostgreSQL..."
 
-$env:PGPASSWORD = "postgres"
+# Solicitar contraseña del usuario postgres si no fue proporcionada
+if ([string]::IsNullOrEmpty($PgAdminPass)) {
+    Write-Host ""
+    Write-Host "  Se necesita la contrasena del usuario 'postgres' de PostgreSQL." -ForegroundColor Yellow
+    Write-Host "  (Es la que configuraste al instalar PostgreSQL)" -ForegroundColor DarkGray
+    $securePass = Read-Host "  Contrasena de postgres" -AsSecureString
+    $PgAdminPass = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+        [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePass)
+    )
+    if ([string]::IsNullOrEmpty($PgAdminPass)) {
+        Write-Host "ERROR: La contrasena no puede estar vacia." -ForegroundColor Red
+        exit 1
+    }
+}
+
+$env:PGPASSWORD = $PgAdminPass
 
 # Verificar si el rol ya existe
 $roleExists = & psql -h $DbHost -p $DbPort -U postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='$DbUser'" 2>$null
