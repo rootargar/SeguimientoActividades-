@@ -1,0 +1,10 @@
+# Configuración de base de datos para Redmine
+# Copiar este archivo como database.yml y ajustar los valores
+
+production:
+  adapter: postgresql
+  database: redmine
+  host: localhost
+  username: redmine
+  password: "redmine_password"
+  encoding: utf8
